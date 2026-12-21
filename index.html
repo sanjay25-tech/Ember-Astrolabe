@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ember Astrolabe — Cinder-Hearth Puzzle Adventure</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/astrolabe-emblem.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <div id="stage-wrap">
+      <canvas id="game-canvas" width="1280" height="720" aria-label="Ember Astrolabe game canvas"></canvas>
+
+      <!-- In-Game HUD -->
+      <header id="hud" class="hud hidden" aria-live="polite">
+        <div class="hud-group hud-left">
+          <div class="hud-badge level-badge">
+            <span class="hud-label">LEVEL</span>
+            <span id="hud-level" class="hud-value">1</span>
+          </div>
+
+          <div class="hud-badge status-badge">
+            <span class="hud-label">LIVES</span>
+            <div id="hud-health" class="hearts-row" aria-label="Player Lives">
+              <span class="heart active"></span>
+              <span class="heart active"></span>
+              <span class="heart active"></span>
+            </div>
+          </div>
+
+          <div class="hud-badge stars-badge">
+            <span class="hud-label">BEARINGS</span>
+            <div id="hud-stars" class="stars-row">
+              <span class="star-pip" data-star="0" title="Bearing I">✦</span>
+              <span class="star-pip" data-star="1" title="Bearing II">✦</span>
+              <span class="star-pip" data-star="2" title="Bearing III">✦</span>
+              <span id="hud-star-text" class="star-count">0/3</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-group hud-center">
+          <div id="timer-box" class="hud-badge timer-badge">
+            <span class="hud-label">BEFORE DAWN</span>
+            <span id="hud-timer" class="hud-value timer-value">03:00</span>
+            <div class="dawn-track">
+              <div id="hud-dawn-fill" class="dawn-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-group hud-right">
+          <div class="hud-badge gravity-badge" title="Current Gravity Direction">
+            <div id="gravity-dial" class="gravity-dial">
+              <span class="dial-arrow">▼</span>
+            </div>
+            <div class="gravity-meta">
+              <span class="hud-label">GRAVITY</span>
+              <span id="hud-gravity-dir" class="hud-value small-val">DOWN</span>
+            </div>
+          </div>
+
+          <div class="hud-badge action-badge" title="Gravity rotates 90° clockwise after every 5th action">
+            <span class="hud-label">ACTIONS</span>
+            <span id="hud-actions" class="hud-value small-val">0/5</span>
+            <div id="action-pips" class="action-pips">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+
+          <div class="hud-controls">
+            <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+            <button id="btn-pause" class="icon-btn" type="button" title="Pause (ESC)" aria-label="Pause Game">⏸</button>
+            <button id="btn-hud-restart" class="icon-btn" type="button" title="Restart Level" aria-label="Restart Level">↺</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Level 1 Tutorial Strip -->
+      <div id="tutorial-box" class="tutorial-box hidden" aria-live="polite">
+        <span class="tut-badge">TUTORIAL</span>
+        <span id="tutorial-text">Move with A / D, jump with W or SPACE. Gravity rotates 90° clockwise every 5 actions!</span>
+      </div>
+
+      <!-- Contextual Astrolabe Interaction Bar -->
+      <div id="interact-bar" class="interact-bar hidden">
+        <div id="interact-node-name" class="interact-title">OUTER ALTITUDE RING</div>
+        <div id="interact-hint" class="interact-hint">Click/drag ring • Q/R or ←/→ rotate • E select</div>
+        <div class="interact-actions">
+          <button id="btn-bar-ccw" class="bar-btn" type="button">Q ↺</button>
+          <button id="btn-bar-act" class="bar-btn primary" type="button">E ACT</button>
+          <button id="btn-bar-cw" class="bar-btn" type="button">R ↻</button>
+        </div>
+      </div>
+
+      <!-- Gravity Shift Banner -->
+      <div id="gravity-banner" class="gravity-banner hidden" aria-hidden="true">
+        <span class="banner-sub">GRAVITY ROTATED 90° CW</span>
+        <span id="gravity-banner-text" class="banner-main">LEFT ◄</span>
+      </div>
+
+      <!-- Transient Toast Message -->
+      <div id="toast-msg" class="toast-msg hidden" aria-live="polite"></div>
+
+      <!-- Main Menu Overlay -->
+      <section id="overlay-menu" class="overlay menu-overlay">
+        <div class="menu-card">
+          <div class="logo-wrap">
+            <img src="assets/images/astrolabe-emblem.svg" alt="Ember Astrolabe Emblem" class="game-logo" />
+            <div class="title-block">
+              <span class="eyebrow">CINDER-HEARTH WORKSHOP</span>
+              <h1 class="game-title">EMBER ASTROLABE</h1>
+              <p class="game-tagline">Operate the ancient astrolabe rings, adapt to shifting gravity, and triangulate the hidden star bearings before dawn.</p>
+            </div>
+          </div>
+
+          <div class="menu-buttons">
+            <button id="btn-start" class="btn btn-primary btn-lg" type="button">Start Game</button>
+            <button id="btn-open-levels" class="btn btn-secondary" type="button">Level Selection</button>
+            <button id="btn-open-howto" class="btn btn-secondary" type="button">How to Play</button>
+            <button id="btn-open-settings" class="btn btn-secondary" type="button">Settings</button>
+            <button id="btn-menu-mute" class="btn btn-ghost" type="button">Sound: On</button>
+          </div>
+
+          <div class="menu-footer">
+            <span>A / D Move • W / Space Jump • Arrows / Mouse Rotate Rings • E Interact • ESC Pause</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Selection Overlay -->
+      <section id="overlay-levels" class="overlay hidden">
+        <div class="panel-card wide-card">
+          <div class="panel-header">
+            <span class="eyebrow">THE CINDER-HEARTH</span>
+            <h2>Level Selection</h2>
+          </div>
+
+          <div class="level-grid">
+            <article class="level-card" data-level="0">
+              <div class="level-num">LEVEL 1</div>
+              <h3>The First Alignment</h3>
+              <p>Blacksmith bellows room introducing the two-node astrolabe, rotating altitude rings, gravity shifts every 5 actions, and star triangulation. No active charcoal drafts.</p>
+              <ul class="level-specs">
+                <li>2 Altitude Rings</li>
+                <li>Guided Tutorial</li>
+                <li>Moving Platform</li>
+                <li>03:00 Timer</li>
+              </ul>
+              <button class="btn btn-primary btn-play-level" data-level="0" type="button">Play Level 1</button>
+            </article>
+
+            <article class="level-card level-hard" data-level="1">
+              <div class="level-num">LEVEL 2</div>
+              <h3>The Final Forge</h3>
+              <p>A perilous furnace vault with three interlocking rings, moving forge lifts, sweeping charcoal draft hazards with amber warnings, and ember shards.</p>
+              <ul class="level-specs">
+                <li>3 Altitude Rings</li>
+                <li>Charcoal Drafts</li>
+                <li>Forge Lifts</li>
+                <li>02:30 Timer</li>
+              </ul>
+              <button class="btn btn-primary btn-play-level" data-level="1" type="button">Play Level 2</button>
+            </article>
+          </div>
+
+          <div class="panel-actions">
+            <button id="btn-levels-back" class="btn btn-secondary" type="button">Back to Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- How to Play Overlay -->
+      <section id="overlay-howto" class="overlay hidden">
+        <div class="panel-card wide-card">
+          <div class="panel-header">
+            <span class="eyebrow">APPRENTICE GUIDE</span>
+            <h2>How to Play</h2>
+          </div>
+
+          <div class="guide-grid">
+            <div class="guide-box">
+              <h3>Objective & Triangulation</h3>
+              <p>Rotate the brass <strong>altitude rings</strong> until every glowing <strong>Star Key</strong> meets its golden <strong>Bearing Gate</strong>.</p>
+              <p>Aligned nodes cast shimmering sighting beams to reveal the hidden star. Press <strong>E</strong> (or tap) at the glowing <strong>Ignition Core</strong> to triangulate and win!</p>
+            </div>
+
+            <div class="guide-box">
+              <h3>Gravity Rotation</h3>
+              <p>Every <strong>5th player action</strong> (jumping, interacting, or rotating a ring), gravity rotates <strong>90° clockwise</strong>: Down → Left → Up → Right.</p>
+              <p>Watch the <strong>Actions (0/5)</strong> pips, the glowing blue active floor edge, and the <strong>Gravity Dial</strong> to stay safe.</p>
+            </div>
+
+            <div class="guide-box">
+              <h3>Desktop Controls</h3>
+              <div class="keys-list">
+                <div><kbd>A</kbd> / <kbd>D</kbd><span>Move along active surface</span></div>
+                <div><kbd>W</kbd> / <kbd>Space</kbd><span>Jump off active floor/wall</span></div>
+                <div><kbd>Arrows</kbd><span>Navigate & rotate astrolabe</span></div>
+                <div><kbd>Mouse</kbd><span>Click & drag astrolabe rings</span></div>
+                <div><kbd>E</kbd> / <kbd>Q</kbd> / <kbd>R</kbd><span>Interact / Rotate CCW / CW</span></div>
+                <div><kbd>ESC</kbd><span>Pause or resume</span></div>
+              </div>
+            </div>
+
+            <div class="guide-box">
+              <h3>Charcoal Drafts & Mobile</h3>
+              <p>In <strong>Level 2</strong>, moving <strong>Charcoal Drafts</strong> flash amber with a warning hiss before blasting scorching soot.</p>
+              <p>On mobile devices (or toggle in Settings), use the on-screen D-pad, Jump, E, and Q/R buttons — or drag the rings directly by touch!</p>
+            </div>
+          </div>
+
+          <div class="panel-actions">
+            <button id="btn-howto-play" class="btn btn-primary" type="button">Play Level 1</button>
+            <button id="btn-howto-back" class="btn btn-secondary" type="button">Back to Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings Overlay -->
+      <section id="overlay-settings" class="overlay hidden">
+        <div class="panel-card compact-card">
+          <div class="panel-header">
+            <span class="eyebrow">WORKSHOP OPTIONS</span>
+            <h2>Settings</h2>
+          </div>
+
+          <div class="settings-list">
+            <label class="setting-row">
+              <span>Music & Hearth Volume <strong id="set-music-val">55%</strong></span>
+              <input id="set-music-vol" type="range" min="0" max="100" value="55" />
+            </label>
+
+            <label class="setting-row">
+              <span>Sound Effects Volume <strong id="set-sfx-val">75%</strong></span>
+              <input id="set-sfx-vol" type="range" min="0" max="100" value="75" />
+            </label>
+
+            <label class="setting-toggle">
+              <input id="set-reduced-shake" type="checkbox" />
+              <span>Reduce Screen Shake</span>
+            </label>
+
+            <label class="setting-toggle">
+              <input id="set-force-mobile" type="checkbox" />
+              <span>Show On-Screen Touch Controls</span>
+            </label>
+          </div>
+
+          <div class="panel-actions">
+            <button id="btn-settings-back" class="btn btn-primary" type="button">Save & Back</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="overlay-pause" class="overlay hidden">
+        <div class="panel-card compact-card">
+          <div class="panel-header">
+            <span class="eyebrow">PAUSED</span>
+            <h2>Forge Suspended</h2>
+          </div>
+          <div class="menu-buttons">
+            <button id="btn-resume" class="btn btn-primary" type="button">Resume</button>
+            <button id="btn-pause-restart" class="btn btn-secondary" type="button">Restart Level</button>
+            <button id="btn-pause-levels" class="btn btn-secondary" type="button">Level Selection</button>
+            <button id="btn-pause-mute" class="btn btn-ghost" type="button">Sound: On</button>
+            <button id="btn-pause-menu" class="btn btn-ghost" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Victory Overlay -->
+      <section id="overlay-victory" class="overlay hidden">
+        <div class="panel-card compact-card victory-card">
+          <div class="panel-header">
+            <span id="victory-eyebrow" class="eyebrow astral-text">ALIGNMENT COMPLETE</span>
+            <h2 id="victory-title">First Alignment Discovered!</h2>
+            <p id="victory-sub" class="modal-sub">The star bearings ring bright across the Cinder-Hearth.</p>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span class="stat-label">Time Remaining</span>
+              <span id="victory-time" class="stat-val">01:42</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Actions Taken</span>
+              <span id="victory-actions" class="stat-val">18</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Gravity Shifts</span>
+              <span id="victory-shifts" class="stat-val">3</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Score</span>
+              <span id="victory-score" class="stat-val">1250</span>
+            </div>
+          </div>
+
+          <div class="menu-buttons">
+            <button id="btn-next-level" class="btn btn-primary" type="button">Continue to Level 2</button>
+            <button id="btn-victory-restart" class="btn btn-secondary" type="button">Replay Level</button>
+            <button id="btn-victory-levels" class="btn btn-secondary" type="button">Level Selection</button>
+            <button id="btn-victory-menu" class="btn btn-ghost" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="overlay-gameover" class="overlay hidden">
+        <div class="panel-card compact-card gameover-card">
+          <div class="panel-header">
+            <span class="eyebrow danger-text">THE EMBER FADES</span>
+            <h2 id="gameover-title">Dawn Has Broken</h2>
+            <p id="gameover-reason" class="modal-sub">The astrolabe could not triangulate in time.</p>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span class="stat-label">Level</span>
+              <span id="gameover-level" class="stat-val">1</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Bearings Aligned</span>
+              <span id="gameover-stars" class="stat-val">1/3</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Actions</span>
+              <span id="gameover-actions" class="stat-val">12</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Best Score</span>
+              <span id="gameover-score" class="stat-val">300</span>
+            </div>
+          </div>
+
+          <div class="menu-buttons">
+            <button id="btn-gameover-restart" class="btn btn-primary" type="button">Retry</button>
+            <button id="btn-gameover-levels" class="btn btn-secondary" type="button">Level Selection</button>
+            <button id="btn-gameover-menu" class="btn btn-ghost" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mobile Touch Controls -->
+      <div id="mobile-controls" class="mobile-controls hidden" aria-label="Touch Controls">
+        <div class="touch-dpad">
+          <button id="touch-up" class="touch-btn up-btn" type="button" aria-label="Move Up">▲</button>
+          <div class="touch-mid">
+            <button id="touch-left" class="touch-btn" type="button" aria-label="Move Left">◄</button>
+            <button id="touch-right" class="touch-btn" type="button" aria-label="Move Right">►</button>
+          </div>
+          <button id="touch-down" class="touch-btn down-btn" type="button" aria-label="Move Down">▼</button>
+        </div>
+
+        <div class="touch-actions">
+          <div class="touch-ring-row">
+            <button id="touch-q" class="touch-btn ring-btn" type="button" aria-label="Rotate Anticlockwise">Q↺</button>
+            <button id="touch-r" class="touch-btn ring-btn" type="button" aria-label="Rotate Clockwise">R↻</button>
+          </div>
+          <div class="touch-main-row">
+            <button id="touch-e" class="touch-btn act-btn" type="button" aria-label="Interact">E</button>
+            <button id="touch-jump" class="touch-btn jump-btn" type="button" aria-label="Jump">JUMP</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Transition Veil -->
+      <div id="transition-veil" class="transition-veil"></div>
+    </div>
+  </div>
+
+  <!-- Modular Game Engine Scripts -->
+  <script src="physics.js"></script>
+  <script src="audio.js"></script>
+  <script src="levels.js"></script>
+  <script src="sprites.js"></script>
+  <script src="player.js"></script>
+  <script src="astrolabe.js"></script>
+  <script src="controls.js"></script>
+  <script src="renderer.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff8d6"/>
+      <stop offset="35%" stop-color="#60b8ff" stop-opacity="0.85"/>
+      <stop offset="68%" stop-color="#ff8c28" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#8c2e0a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="brass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe29a"/>
+      <stop offset="50%" stop-color="#cf8f3a"/>
+      <stop offset="100%" stop-color="#693c12"/>
+    </linearGradient>
+    <linearGradient id="astralBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#b6e8ff"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="59" fill="#160f11" stroke="url(#brass)" stroke-width="5"/>
+  <circle cx="64" cy="64" r="48" fill="none" stroke="#e4b25c" stroke-width="2" stroke-dasharray="6 4"/>
+  <circle cx="64" cy="64" r="35" fill="none" stroke="url(#brass)" stroke-width="4"/>
+  <ellipse cx="64" cy="64" rx="46" ry="18" fill="none" stroke="url(#astralBlue)" stroke-width="2" transform="rotate(-32 64 64)"/>
+  <ellipse cx="64" cy="64" rx="46" ry="18" fill="none" stroke="#e5b158" stroke-width="2" transform="rotate(32 64 64)"/>
+  <polygon points="64,18 25,88 103,88" fill="none" stroke="#7dd3fc" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.8"/>
+  <circle cx="64" cy="64" r="26" fill="url(#coreGlow)"/>
+  <polygon points="64,34 71,56 94,64 71,72 64,94 57,72 34,64 57,56" fill="#fff3c4" stroke="#d97706" stroke-width="2"/>
+  <circle cx="64" cy="64" r="5" fill="#7dd3fc"/>
+  <circle cx="64" cy="18" r="5.5" fill="#ffe89c" stroke="#60b8ff" stroke-width="1.5"/>
+  <circle cx="25" cy="88" r="4.5" fill="#ffb84d" stroke="#ffe89c" stroke-width="1"/>
+  <circle cx="103" cy="88" r="4.5" fill="#7dd3fc" stroke="#ffffff" stroke-width="1"/>
+</svg>
